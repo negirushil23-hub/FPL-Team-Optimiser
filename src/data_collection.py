@@ -1,3 +1,10 @@
+"""
+Data collection layer for the FPL points predictor, inspired by the orignal Kaggle notebook
+Key updates:
+  - Explicit season strings, instead of reconstructing from ints
+  - Local caching of downloaded gameweek CSVs (data/cache/)
+  - Fixtures pulled from custom URL instead of a fixed local Kaggle path
+  """ 
 from __future__ import annotations
 import io
 import os 
@@ -110,7 +117,6 @@ class PlayerData:
       frames.append(temp.groupby("team").mean(numeric_only = True))
     return pd.concat(frames).groupby("team").mean(numeric_only = True)["expected_goals_conceded"]
 
-  
   def calculate_team_attack(self) -> pd.Series:
     frames = []
     for n in range(self.range):
@@ -121,6 +127,95 @@ class PlayerData:
           .groupby("team").sum(numeric_only = True)
       )
       frames.append(temp)
-    return pd.concat(frames).groupby("team").mean(numeric_only=True)["expected_goals"]
+    return pd.concat(frames).groupby("team").mean(numeric_only = True)["expected_goals"]
 
+class TrainData(PlayerData):
+  def __init__(self, gw: int, season: str, form_range: int = 4):
+    super().__init__(gw, season, form_range)
+    self.fixture_data = self.training_fixture_data()
+    self.df = self.create_final_df()
+
+  def training_fixture_data(self) -> pd.DataFrame:
+    data = self.load(0)
+    data = data[["name", "team", "was_home", "starts", "total_points", "opponent_team"]]
+    data = data.rename(columns={"total_points": "points_scored"})
+    data = self.add_team_stats(data)
+    return data
+
+  def add_team_stats(self, data: pd.DataFrame) -> pd.DataFrame:
+    team_defence = self.calculate_team_defence()
+    team_attack = self.calculate_team_attack()
+    data["opponent_xGC"] = data.opponent_team.apply(lambda x: team_defence.iloc[x-1])
+    data["opponent_xG"] = data.opponent_team.apply(lambda x: team_attack.iloc[x-1])
+    data["team_xGC"] = data.team.apply(lambda x: team_defence[x])
+    data["team_xG"] = data.team.apply(lambda x: team_attack[x])
+    data = data.drop(columns=["opponent_team"]).groupby(["name", "team"]).mean(numeric_only=True)
+    data = data[data["was_home"] % 1 == 0]  # keep only players ever-present in one venue
+    return data
+
+  def create_final_df(self) -> pd.DataFrame:
+    df = self.form_data.join(self.fixture_data, on = ["name", "team"])
+    df_refined = df[(df.starts == 1) & (df.minutes > 45)]
+    return df_refined.drop(columns = ["starts"])
+
+#Prediction dataframe for upcoming fixtures
+class PredData(PlayerData):
+  def __init__(self, gw: int, fixtures_start_year: int, look_ahead: int = 0,
+               form_range: int = 4, season: str = "2024-25"):
+      super().__init__(gw, season, form_range)
+      self.look_ahead = look_ahead
+      self.fixtures_start_year = fixtures_start_year
+      self.df = self.get_prediction_data()
   
+  def get_prediction_data(self) -> pd.DataFrame:
+      fixtures = self.load_fixtures_data()
+      form = self.form_data.reset_index("team")
+      mapping = self._map_fixtures_to_players(form, fixtures)
+      data = self._join_form_and_fixture(form, mapping)
+      data = self.add_team_stats(data)
+      return data[data.minutes > 45]
+  
+  #A local data repository for Fictures is prefered (fixture CSV) over a live update as 
+  #fixturedownload.com's download URL saves an HTML file, so you would need to manually save it 
+  #as a csv
+  def load_fixtures_data(self) -> pd.DataFrame:
+      local_path = (
+          Path(__file__).resolve().parent.parent
+          / "data" / f"fixtures_epl_{self.fixtures_start_year}.csv"
+      )
+      if USE_API:
+          local_path = DATA_DIR / "api_fixtures.csv"
+      if local_path.exists():
+          fixtures = pd.read_csv(local_path)
+      else:
+          url = get_fixtures_url(self.fixtures_start_year)
+          fixtures = _cached_read_csv(url)
+      for col in ["Home Team", "Away Team"]:
+          fixtures[col] = fixtures[col].replace(TEAM_NAME_NORMALIZE)
+      return fixtures[fixtures["Round Number"] == self.gw + self.look_ahead]
+  
+  def _map_fixtures_to_players(self, form: pd.DataFrame, fixtures: pd.DataFrame) -> dict:
+      mapping = {}
+      for i, team in enumerate(form.team):
+          home_match = fixtures["Home Team"] == team
+          if home_match.any():
+              oppo = fixtures.loc[home_match, "Away Team"].item()
+              mapping[i] = [1, oppo]
+          else:
+              oppo = fixtures.loc[fixtures["Away Team"] == team, "Home Team"].item()
+              mapping[i] = [0, oppo]
+      return mapping
+  
+  def _join_form_and_fixture(self, form: pd.DataFrame, mapping: dict) -> pd.DataFrame:
+      df = pd.DataFrame(mapping).transpose().set_index(form.index)
+      df.columns = ["was_home", "oppo"]
+      return form.join(df, on = ["name"])
+  
+  def add_team_stats(self, data: pd.DataFrame) -> pd.DataFrame:
+      team_defence = self.calculate_team_defence()
+      team_attack = self.calculate_team_attack()
+      data["opponent_xGC"] = data.oppo.apply(lambda x: team_defence[x])
+      data["opponent_xG"] = data.oppo.apply(lambda x: team_attack[x])
+      data["team_xGC"] = data.team.apply(lambda x: team_defence[x])
+      data["team_xG"] = data.team.apply(lambda x: team_attack[x])
+      return data
