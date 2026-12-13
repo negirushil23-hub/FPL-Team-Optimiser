@@ -61,7 +61,7 @@ def _cached_read_csv(url: str) -> pd.DataFrame:
     df["team"] = df["team"].replace[TEAM_NAME_FIX]
   return df
 
-def get_gameweek_url{season: str, gw: int) -> str:
+def get_gameweek_url(season: str, gw: int) -> str:
   return (
      "https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/"
         f"master/data/{season}/gws/gw{gw}.csv"
