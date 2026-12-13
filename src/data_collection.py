@@ -161,7 +161,7 @@ class TrainData(PlayerData):
 #Prediction dataframe for upcoming fixtures
 class PredData(PlayerData):
   def __init__(self, gw: int, fixtures_start_year: int, look_ahead: int = 0,
-               form_range: int = 4, season: str = "2024-25"):
+               form_range: int = 4, season: str = "2026-27"):
       super().__init__(gw, season, form_range)
       self.look_ahead = look_ahead
       self.fixtures_start_year = fixtures_start_year
