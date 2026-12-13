@@ -16,7 +16,8 @@ import requests
 CACHE_DIR = Path(__file__).resaolve().parent.parent / "data" / "cache"
 CACHE_DIR.mkdir(parents = True, exists_ok = True) 
 
-#Sends normal browser User-Agent header to fixturedownload.com to avoid a 403 Forbidden response 
+"""Sends normal browser User-Agent header to fixturedownload.com to avoid a 403 Forbidden 
+response""" 
 REQUEST_HEADERS = {
   "User_Agent": (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 1-_15_7)"
@@ -24,7 +25,7 @@ REQUEST_HEADERS = {
   )
 }
 
-#Resolution for name conflict between vaastav's Github source and the official FPL API
+"""Resolution for name conflict between vaastav's Github source and the official FPL API"""
 TEAM_NAME_FIX = {
   "Hull City": "HUll",
   "Coventry City": "Coventry",
@@ -73,9 +74,8 @@ def get_fixtures_url(start_year:int) -> str:
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 USE_API = os.environ.get("FPL_SOURCE") == "api"
 API_SEASON = "2026-27" #API only has the current season
-
-#FPL API file if FPL_source = api, otherwise use vastaav's GitHub CSVs 
-def load_gameweek(season: str, gw: int) -> pd.DataFrame:
+ 
+def load_gameweek(season: str, gw: int) -> pd.DataFrame:#FPL API file if FPL_source = api, otherwise use vastaav's GitHub CSVs
   if USE_API and season == API_SEASON:
     df = pd.read_csv(DATA_DIR/"api_merged_gw.csv")
     df = df[df["GW"] == gw].drop(columns = ["GW"])
@@ -175,9 +175,9 @@ class PredData(PlayerData):
       data = self.add_team_stats(data)
       return data[data.minutes > 45]
   
-  #A local data repository for Fictures is prefered (fixture CSV) over a live update as 
-  #fixturedownload.com's download URL saves an HTML file, so you would need to manually save it 
-  #as a csv
+  """A local data repository for Fictures is prefered (fixture CSV) over a live update as 
+  fixturedownload.com's download URL saves an HTML file, so you would need to manually save it 
+  as a csv"""
   def load_fixtures_data(self) -> pd.DataFrame:
       local_path = (
           Path(__file__).resolve().parent.parent
