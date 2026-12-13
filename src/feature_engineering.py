@@ -20,7 +20,7 @@ def add_derived_features(data: pd.DataFrame) -> pd.DataFrame:
   return data
 
 def drop_leaky_columns(data: pd.DataFrame) -> pd.DataFrame:
-    keep = [c for c in data.columns if c not in ABSOLUTE_FEATURES_TO_DROP or c == "points_scored"]
+    keep = [c for c in data.columns if c not in ABSOLUTE_FEATURES_DROP or c == "points_scored"]
     return data[keep]
 
 def correlated_features(data: pd.DataFrame, target: str, threshold: float) -> list[str]:
