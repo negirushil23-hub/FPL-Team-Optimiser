@@ -1,5 +1,4 @@
 """Model training, selection, and predictions for each position."""
-
 from __future__ import annotations
 from dataclasses import dataclass, field 
 
@@ -30,7 +29,6 @@ class ModelClass: #Combines the feature prep and model for one position.
   """Random K-fold MAE, kept as a benchmark against walk-forward MAE (see run_validation.py). 
   #Random folds give overly optimistic results since a player's back-to-back gameweeks are 
   #heavily correlated."""
-  
   def cross_val_scores(self, n_splits: int = 10, randomg_state: int = 42) -> float:
     X = self.data.copy()
     y = X.pop("points_scored")
@@ -65,7 +63,6 @@ class ModelClass: #Combines the feature prep and model for one position.
 
   """Tries all {models} and {transformers} pairs on random K-fold MAE and gives back the ModelClass with the 
   lowest error. Check the walk-forward version in run_validation.py too before relying on these scores."""
-  
   def select_best_model(data: pd.DataFrame, position: str, models: list, transformers: list) -> Model Class:
     best_score = float("inf")
     best_model = None
