@@ -1,3 +1,9 @@
+"""Full pipeline: puts together the training data, chooses and fits a model for every
+position, predicts an upcoming gameweek, and outputs the optimal lineup.
+Usage:
+  python -m src.run_pipeline --gameweek 5 --fixtures-year 2026
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -9,8 +15,10 @@ from sklearn.preprocessing import PowerTransformer, StandardScaler
 from .data_collection import TrainData
 from .feature_engineering import add_derived_features, correlated_features, drop_leaky_columns
 from .models import select_best_model
-from .optimize_team import get_predictions, print_team, select_best_xi
+from .optimise_team import get_predictions, print_team, select_best_xi
 
+"""Expand this list as more historical seasons and gameweeks come in.
+Kept short here, the original notebook used ~37 gameweeks across two seasons."""
 TRAINING_REFERENCE = [
   ("2023-24", range(5, 25)),
   ("2024-25", range(5, 25)),
