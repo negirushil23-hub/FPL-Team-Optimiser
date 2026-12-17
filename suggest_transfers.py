@@ -1,3 +1,18 @@
+"""
+Recommends the best transfer(s) for a given gameweek using your current squad.
+Relies on the usual 4 week rolling form window (matching src/run_pipeline.py),
+meaning at least 4 gameweeks must already be played this season. If you're in
+the first few weeks of a new season (before gameweek 5), run gw4_temp.py
+instead since it uses a shorter form window.
+
+Set CURRENT_SQUAD and BANK_BALANCE below to match your squad, then use the 
+appropriate gameweek to run:
+    python3 suggest_transfers.py --gameweek __
+
+Optional flags:
+    --fixtures-year 2026   (season start year for fixtures, default 2026)
+    --season 2026-27       (season string for player form data, default 2026-27)
+"""
 from __future__ import annotations
 
 import argparse
@@ -31,7 +46,7 @@ CURRENT_SQUAD = [
 # How much money you have sitting in the bank (in £m), e.g. 1.5 for £1.5m.
 BANK_BALANCE = 6.1
 
-from src.optimize_team import get_predictions, suggest_best_transfer
+from src.optimise_team import get_predictions, suggest_best_transfer
 from src.run_pipeline import build_training_data, train_all_positions
 
 def main():
